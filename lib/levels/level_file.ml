@@ -32,7 +32,7 @@ let symbol_of_kind = function
   | K_key -> "k"
   | K_door -> "D"
   | K_switch -> "s"
-  | K_gate -> "G or g"
+  | K_gate -> "G"
 
 (* Labels used for a kind whose header line is left out. *)
 let default_label = "default"
@@ -49,6 +49,9 @@ let rstrip s =
 let words s = List.filter (( <> ) "") (String.split_on_char ' ' (String.trim s))
 
 (* ---------- Header: everything before the "map:" line ---------- *)
+
+(* Handwritten names may not look like generated ids; see [Level_id]. *)
+let reserved name = String.starts_with ~prefix:Level_id.generated_prefix name
 
 type header = {
   name : string option;
@@ -78,6 +81,10 @@ let rec parse_header hdr = function
                 if hdr.name <> None then syntax n "\"name\" is given twice"
                 else
                   match words value with
+                  | [ w ] when reserved w ->
+                      syntax n
+                        "names starting with %S are kept for generated levels"
+                        Level_id.generated_prefix
                   | [ w ] -> parse_header { hdr with name = Some w } rest
                   | [] -> syntax n "\"name\" is empty"
                   | _ -> syntax n "the name must be one word, got %S" (String.trim value))
@@ -95,18 +102,17 @@ let rec parse_header hdr = function
 (* ---------- Map: the grid of symbols ---------- *)
 
 (* A square as read from the map, before labels are attached. *)
-type cell = Plain of tile | Start | Labelled of kind * bool
+type cell = Plain of tile | Start | Labelled of kind
 
 let cell_of_char = function
   | '#' -> Some (Plain Wall)
   | '.' | ' ' -> Some (Plain Floor)
   | 'E' -> Some (Plain Exit)
   | '@' -> Some Start
-  | 'k' -> Some (Labelled (K_key, false))
-  | 'D' -> Some (Labelled (K_door, false))
-  | 's' -> Some (Labelled (K_switch, false))
-  | 'G' -> Some (Labelled (K_gate, false))
-  | 'g' -> Some (Labelled (K_gate, true))
+  | 'k' -> Some (Labelled K_key)
+  | 'D' -> Some (Labelled K_door)
+  | 's' -> Some (Labelled K_switch)
+  | 'G' -> Some (Labelled K_gate)
   | _ -> None
 
 (* Drop blank lines at the end of the file, then reject any blank line left
@@ -132,6 +138,11 @@ let parse_row (n, line) =
       | None -> if !bad = None then bad := Some (i, c))
     line;
   match !bad with
+  | Some (i, 'g') ->
+      syntax n
+        "open gate 'g' in column %d: gates must start closed, so write 'G' \
+         and let its switch open it"
+        (i + 1)
   | Some (i, c) -> syntax n "unknown symbol %C in column %d" c (i + 1)
   | None -> Ok (List.rev !cells)
 
@@ -174,7 +185,8 @@ let find_start rows first_line =
 let count_kind rows k =
   List.fold_left
     (fun acc (_, cells) ->
-      acc + List.length (List.filter (function Labelled (k', _) -> k' = k | _ -> false) cells))
+      let is_k = function Labelled k' -> k' = k | _ -> false in
+      acc + List.length (List.filter is_k cells))
     0 rows
 
 (* The labels for each kind, in reading order, after checking that the
@@ -209,10 +221,10 @@ let attach_labels hdr rows =
   let tile_of_cell = function
     | Plain t -> t
     | Start -> Floor
-    | Labelled (K_key, _) -> Key (next K_key)
-    | Labelled (K_door, _) -> Door (next K_door)
-    | Labelled (K_switch, _) -> Switch (next K_switch)
-    | Labelled (K_gate, starts_open) -> Gate (next K_gate, starts_open)
+    | Labelled K_key -> Key (next K_key)
+    | Labelled K_door -> Door (next K_door)
+    | Labelled K_switch -> Switch (next K_switch)
+    | Labelled K_gate -> Gate (next K_gate, false)
   in
   Ok (List.map (fun (_, cells) -> List.map tile_of_cell cells) rows)
 
@@ -224,7 +236,18 @@ let parse ?(default_name = "unnamed") text =
   let* rows = parse_map map_line rest in
   let* start = find_start rows map_line in
   let* tiles = attach_labels hdr rows in
-  let name = Option.value hdr.name ~default:default_name in
+  let* name =
+    match hdr.name with
+    | Some name -> Ok name
+    | None when reserved default_name ->
+        Error
+          (Invalid_level
+             (Printf.sprintf
+                "the file is named %S, but names starting with %S are kept \
+                 for generated levels; add a \"name:\" line"
+                default_name Level_id.generated_prefix))
+    | None -> Ok default_name
+  in
   match Level.make ~name ~start tiles with
   | Ok lvl -> Ok lvl
   | Error msg -> Error (Invalid_level msg)

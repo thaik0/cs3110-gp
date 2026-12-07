@@ -32,7 +32,7 @@ let small_rows =
   [
     [ w; w; w; w; w ];
     [ w; f; Key "r"; Door "r"; w ];
-    [ w; Switch "s"; Gate ("s", true); Exit; w ];
+    [ w; Switch "s"; Gate ("s", false); Exit; w ];
     [ w; w; w; w; w ];
   ]
 
@@ -50,7 +50,7 @@ let level_tests =
       assert_equal ~printer:pos_printer (p 2 3) (exit small) );
     ( "tile_at inside and outside the grid" >:: fun _ ->
       assert_equal (Key "r") (tile_at small (p 1 2));
-      assert_equal (Gate ("s", true)) (tile_at small (p 2 2));
+      assert_equal (Gate ("s", false)) (tile_at small (p 2 2));
       assert_equal Floor (tile_at small (p 1 1));
       assert_equal Wall (tile_at small (p (-1) 2));
       assert_equal Wall (tile_at small (p 2 5));
@@ -67,16 +67,17 @@ let level_tests =
           (p 1 2, Key "r");
           (p 1 3, Door "r");
           (p 2 1, Switch "s");
-          (p 2 2, Gate ("s", true));
+          (p 2 2, Gate ("s", false));
           (p 2 3, Exit);
         ]
         (tiles small) );
     ( "to_rows draws every symbol and the player" >:: fun _ ->
       assert_equal ~printer:rows_printer
-        [ "#####"; "#@kD#"; "#sgE#"; "#####" ]
+        [ "#####"; "#@kD#"; "#sGE#"; "#####" ]
         (to_rows small) );
-    ( "char_of_tile for closed gate and floor" >:: fun _ ->
+    ( "char_of_tile for gates and floor" >:: fun _ ->
       assert_equal 'G' (char_of_tile (Gate ("x", false)));
+      assert_equal 'g' (char_of_tile (Gate ("x", true)));
       assert_equal ' ' (char_of_tile Floor) );
     ( "make rejects a name with a space" >:: fun _ ->
       make_error "the name \"my level\" must be one word with no spaces"
@@ -162,7 +163,7 @@ let parse_tests =
           (p 1 5, Gate ("a", false));
           (p 2 1, Key "x");
           (p 2 2, Switch "b");
-          (p 2 4, Gate ("b", true));
+          (p 2 4, Gate ("b", false));
           (p 2 7, Door "x");
           (p 3 1, Gate ("a", false));
           (p 3 6, Exit);
@@ -203,7 +204,7 @@ let parse_tests =
       assert_equal ~printer:rows_printer [ "####"; "#@E#"; "####" ] (to_rows lvl) );
     ( "to_string writes the expected text" >:: fun _ ->
       assert_equal ~printer:Fun.id
-        "name: small\nkeys: r\ndoors: r\nswitches: s\ngates: s\nmap:\n#####\n#@kD#\n#sgE#\n#####\n"
+        "name: small\nkeys: r\ndoors: r\nswitches: s\ngates: s\nmap:\n#####\n#@kD#\n#sGE#\n#####\n"
         (Level_file.to_string small) );
     ( "to_string then parse gives back the demo level" >:: fun _ ->
       assert_equal demo (get_ok (Level_file.parse (Level_file.to_string demo))) );
@@ -239,8 +240,30 @@ let parse_error_tests =
       "line 4: the map has more than one start square (@)";
     err "too many labels" "name: x\nkeys: a b\nmap:\n####\n#@k#\n#E #\n####\n"
       "line 2: \"keys\" lists 2 label(s) but the map has 1 k tile(s)";
-    err "too few gate labels" "switches: a\ngates: a\nmap:\n#####\n#@sG#\n#EgG#\n#####\n"
-      "line 2: \"gates\" lists 1 label(s) but the map has 3 G or g tile(s)";
+    err "too few gate labels" "switches: a\ngates: a\nmap:\n#####\n#@sG#\n#EGG#\n#####\n"
+      "line 2: \"gates\" lists 1 label(s) but the map has 3 G tile(s)";
+    err "open gate is rejected with line and column"
+      "switches: a\ngates: a\nmap:\n#####\n#@sg#\n#E  #\n#####\n"
+      "line 5: open gate 'g' in column 4: gates must start closed, so write 'G' and let its switch open it";
+    err "name kept for generated levels" "; c\nname: generated-v1-easy-3\nmap:\n####\n#@E#\n####\n"
+      "line 2: names starting with \"generated-\" are kept for generated levels";
+    err "a reserved name is reported before map errors"
+      "name: generated-x\nmap:\n#?#\n"
+      "line 1: names starting with \"generated-\" are kept for generated levels";
+    ( "file name kept for generated levels" >:: fun _ ->
+      level_error
+        "invalid level: the file is named \"generated-old\", but names starting with \"generated-\" are kept for generated levels; add a \"name:\" line"
+        (Level_file.parse ~default_name:"generated-old" "map:\n####\n#@E#\n####\n") );
+    ( "a name line overrides a reserved file name" >:: fun _ ->
+      let lvl =
+        get_ok (Level_file.parse ~default_name:"generated-old" "name: ok\nmap:\n####\n#@E#\n####\n")
+      in
+      assert_equal "ok" (name lvl) );
+    ( "names that only look similar are allowed" >:: fun _ ->
+      let text n = Printf.sprintf "name: %s\nmap:\n####\n#@E#\n####\n" n in
+      List.iter
+        (fun n -> assert_equal ~printer:Fun.id n (name (get_ok (Level_file.parse (text n)))))
+        [ "generated"; "generatedv1"; "my-generated-level"; "Generated-x" ] );
     err "valid syntax but no exit" "map:\n####\n#@ #\n####\n" "invalid level: the level has no exit";
     err "mismatched door label" "keys: red\ndoors: blue\nmap:\n#####\n#@kD#\n#E  #\n#####\n"
       "invalid level: door \"blue\" has no key with the same label";
@@ -267,7 +290,7 @@ let random_level =
   let interior_tile =
     oneof_list
       [ Floor; Floor; Wall; Key "a"; Key "b"; Door "a"; Switch "s";
-        Gate ("s", false); Gate ("s", true) ]
+        Gate ("s", false) ]
   in
   let* width = int_range 7 12 and* height = int_range 3 8 in
   let+ cells = list_size (return (width * height)) interior_tile in
@@ -385,6 +408,81 @@ let save_error_tests =
         (Save.load "data/bad_save.txt") );
   ]
 
+(* ---------- Level_id and score compatibility ---------- *)
+
+let id_tests =
+  [
+    ( "a handwritten id is the level name" >:: fun _ ->
+      assert_equal ~printer:Fun.id "demo" (Level_id.handwritten demo) );
+    ( "generated ids have a fixed format" >:: fun _ ->
+      assert_equal ~printer:Fun.id "generated-v1-medium-42"
+        (Level_id.generated ~difficulty:"medium" ~seed:42);
+      assert_equal ~printer:Fun.id "generated-v1-easy-0"
+        (Level_id.generated ~difficulty:"easy" ~seed:0);
+      assert_equal ~printer:Fun.id "generated-v1-hard--7"
+        (Level_id.generated ~difficulty:"hard" ~seed:(-7)) );
+    ( "generated ids start with the reserved prefix" >:: fun _ ->
+      assert_bool "prefix"
+        (String.starts_with ~prefix:Level_id.generated_prefix
+           (Level_id.generated ~difficulty:"hard" ~seed:5)) );
+    ( "generated rejects a bad difficulty" >:: fun _ ->
+      List.iter
+        (fun d ->
+          assert_raises
+            (Invalid_argument (Printf.sprintf "Level_id.generated: invalid difficulty %S" d))
+            (fun () -> Level_id.generated ~difficulty:d ~seed:1))
+        [ ""; "Medium"; "very hard"; "hard-2"; "easy1" ] );
+    ( "generated ids are valid save ids" >:: fun _ ->
+      assert_bool "valid"
+        (Save.valid_id (Level_id.generated ~difficulty:"easy" ~seed:min_int)) );
+    ( "handwritten ids of the demo and test levels never look generated" >:: fun _ ->
+      List.iter
+        (fun path ->
+          let id = Level_id.handwritten (get_ok (Level_file.load path)) in
+          assert_bool id
+            (not (String.starts_with ~prefix:Level_id.generated_prefix id)))
+        [ "../../levels/demo.txt"; "data/switches.txt" ] );
+    ( "an MS2 save file still loads with the same scores" >:: fun _ ->
+      let s = get_ok (Save.load "data/ms2_save.txt") in
+      assert_equal (Some 20) (Save.best s (Level_id.handwritten demo));
+      assert_equal (Some 80) (Save.best s "locks-3") );
+    ( "adding a generated score keeps old scores and their lines" >:: fun _ ->
+      let path = temp_path () in
+      let old = get_ok (Save.load "data/ms2_save.txt") in
+      let gen = Level_id.generated ~difficulty:"medium" ~seed:42 in
+      assert_equal (Ok ()) (Save.save path (Save.record old gen 31));
+      let text = In_channel.with_open_bin path In_channel.input_all in
+      Sys.remove path;
+      assert_equal ~printer:Fun.id
+        "escape-room-save 1\nbest demo 20\nbest generated-v1-medium-42 31\nbest locks-3 80\n"
+        text;
+      let back = get_ok (Save.of_string text) in
+      assert_equal (Some 31) (Save.best back gen);
+      assert_equal (Some 20) (Save.best back "demo") );
+    ( "the same difficulty and seed find the same best score" >:: fun _ ->
+      let first = Level_id.generated ~difficulty:"hard" ~seed:9 in
+      let s = Save.record Save.empty first 50 in
+      let replay = Level_id.generated ~difficulty:"hard" ~seed:9 in
+      assert_equal (Some 50) (Save.best s replay);
+      assert_equal None (Save.best s (Level_id.generated ~difficulty:"hard" ~seed:10));
+      assert_equal None (Save.best s (Level_id.generated ~difficulty:"easy" ~seed:9)) );
+  ]
+
+(* Different (difficulty, seed) pairs never share an id, so two generated
+   levels can never overwrite each other's best score. *)
+let distinct_ids_property =
+  let open QCheck2.Gen in
+  let difficulty = string_size ~gen:(char_range 'a' 'z') (int_range 1 6) in
+  let pair = pair difficulty int in
+  QCheck_ounit.to_ounit2_test
+    (QCheck2.Test.make ~count:1000 ~name:"different difficulty/seed pairs give different ids"
+       ~print:(fun ((d1, s1), (d2, s2)) -> Printf.sprintf "(%s, %d) (%s, %d)" d1 s1 d2 s2)
+       (QCheck2.Gen.pair pair pair)
+       (fun ((d1, s1), (d2, s2)) ->
+         (d1, s1) = (d2, s2)
+         || Level_id.generated ~difficulty:d1 ~seed:s1
+            <> Level_id.generated ~difficulty:d2 ~seed:s2))
+
 let () =
   run_test_tt_main
     ("levels"
@@ -395,4 +493,6 @@ let () =
            roundtrip_property;
            "Save" >::: save_tests;
            "Save errors" >::: save_error_tests;
+           "Level_id" >::: id_tests;
+           distinct_ids_property;
          ])
