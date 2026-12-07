@@ -20,3 +20,9 @@
  (name test_integration)
  (modules test_integration)
  (libraries gameplay escape levels ounit2))
+
+(test
+ (name test_benchmarks)
+ (modules test_benchmarks)
+ (libraries levels escape)
+ (deps (glob_files ../benchmarks/*.txt) (glob_files ../benchmarks/*.moves)))

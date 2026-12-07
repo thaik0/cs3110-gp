@@ -41,8 +41,8 @@ The planned terminal interface will use the following symbols:
 
 Players use W, A, S, and D to move through the level. U undoes the last
 successful move, R restarts, H shows the next move on a shortest solution
-from the current state, and Q quits. H does not move the player or add a move. A lowercase `d` represents an
-unlocked door, and `_` represents an open gate.
+from the current state, and Q quits. H does not move the player or add a move.
+A lowercase `d` represents an unlocked door, and `_` represents an open gate.
 
 To build, test, and open the level-selection menu from the project root:
 
@@ -89,14 +89,21 @@ difficulty:Gameplay.Generated.difficulty -> seed:int ->
   (Levels.Level.t, string) result
 ```
 
+The existing proposed `lib/generator.mli` also accepts an `is_solvable` callback.
+When its implementation arrives, a wrapper can map the difficulty constructors
+and supply a callback using `Gameplay.Level_adapter.of_level` and
+`Escape.Solver.par`. The CLI boundary checks the returned level again. That
+proposal remains untouched and excluded from the terminal library's modules
+until its implementation and library wiring are available.
+
 The owner must return a validated level, with gates initially closed, and use a
 local random state so the same difficulty and seed recreate the same layout.
 The adapter and solver then check compatibility and solvability. Score IDs use
 `generated-v1-<difficulty>-<seed>`, independent of the level's display name;
 bump the version if layouts for existing seeds change.
 
-`src/solver.ml`, its interface, and its tests/support files were imported unchanged
-from `origin/gamunu/solver` (commit `3a51d96`). `Level_adapter` was moved unchanged
+`src/solver.ml`, its interface, and its tests/support files use the teammate’s
+implementation already merged into `main`. `Level_adapter` was moved unchanged
 into the shared `gameplay` library so tests and CLI use the same conversion.
 The fixed-seed integration test uses an explicitly named contract fixture to
 exercise generation/adaptation, hints, key/door/switch/gate gameplay, par, and
@@ -116,6 +123,12 @@ For MS2, we plan to create a playable prototype that can:
 We will also benchmark solver performance using five levels with increasing numbers of locks and switches before implementing the full generator.
 
 ## Development Workflow
+
+Matthew's draft MS2 levels and timing handoff are in
+[`benchmarks/README.md`](benchmarks/README.md). The proposed, unimplemented
+generator interface is [`lib/generator.mli`](lib/generator.mli). Run
+`dune test` to check the five fixtures and their witness routes. The fixtures now load with the real loader and are replayed through the
+game rules and solver. Playable terminal integration is a separate team PR.
 
 - Each team member works on their own Git branch.
 - Changes are submitted through pull requests.
