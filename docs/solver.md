@@ -108,9 +108,82 @@ keys and switches and about 30 x 30 squares for hard levels, which keeps
 each solve near 0.2 s. We will re-run the experiment on the generator's real
 output in MS3.
 
-## Planned (not built yet)
+## MS3: hints and par on real and generated levels
 
-- When the generator exists: time `par` on generated levels at each
-  difficulty, and test that every level it returns has a par.
-- Once the level loader and rules agree on one level type, run `par` on every
-  file in `levels/` as a test.
+The game now uses the solver for the H key (`Gameplay.Game_hint`) and for par
+(`Gameplay.Generated.prepare` and `bin/main.ml`). MS3 adds checks that the
+hints and par are right on every kind of level the game can load.
+
+### The hint check (`test/support/solver_check.ml`)
+
+A hint is correct exactly when it is a legal move after which the shortest
+distance to the exit is one smaller. `Solver_check.check_hint` tests that
+directly, using `Rules.move` and an independent call to `solve`.
+`Solver_check.follow_hints` starts a level, takes hints until the player
+escapes, and checks that this takes exactly par moves. That one fact implies
+every hint was correct: the distance starts at par, can drop by at most one
+per move, and reaches zero after par moves.
+
+### New tests (`dune test`)
+
+- `test/test_solver.ml`, "every hint moves one step closer":
+  - `check_hint` from 2,100 states that a player could actually reach. For
+    each of 300 random levels, it checks the states after 0 to 6 random
+    legal moves, not only states on a shortest path.
+  - `follow_hints` on the pictured test levels and the demo.
+- `test/test_solver_levels.ml` runs the same path as the game: level file or
+  generator, then `Level_adapter`, then the solver.
+  - The handwritten `levels/demo.txt` escapes in exactly 20 moves, matching
+    the par worked out by hand in `docs/level_format.md`.
+  - Matthew's five benchmark levels `benchmarks/locks-1..5.txt` escape in
+    exactly their par (18, 44, 78, 120, 170).
+  - Generated levels: easy, medium, and hard, with seeds 1, 2, 3, 42, and
+    3110. Each must have a par, escape by following hints, and get the same
+    par when the same difficulty and seed is generated again (otherwise saved
+    best scores would compare different levels). These 15 tests are reported
+    as skipped, not passed, until the generator is connected at
+    `Generated.current` (`lib/integration/generated.ml`). The game uses the
+    same binding, so connecting the generator for the game turns these on.
+
+**Do the tests catch bugs?** Two deliberate bugs, one at a time:
+
+| Injected bug | What fails |
+| --- | --- |
+| hint is the *last* move of the shortest path instead of the first | 4 of 26 solver tests, and all 6 real levels |
+| hint is any legal move from a solvable state (legal but not shortest) | 3 of 26 solver tests, and all 6 real levels |
+
+Before connecting the real generator, the generated-level tests and the
+timing experiment were run with a throwaway stand-in generator (not
+committed). All 15 generated-level tests passed, and the timing table printed
+for each difficulty.
+
+### Timing on generated levels
+
+Run it with `dune exec experiments/generated_timing.exe [seeds]`, where
+`seeds` (default 50) is how many seeds to try per difficulty. For each
+difficulty it reports how many levels were solved, par (mean and max), states
+discovered (mean and max), and solve time (mean and max, with the slowest
+seed). Any seed that fails to generate, is rejected by the adapter, or is
+unsolvable is listed with the reason. It uses `Generated.current`, the same
+generator as the game. The results on the submitted generator are in the MS3
+report.
+
+The MS2 limits still apply: at most 6 keys plus switches and about 30 x 30
+squares keep each solve near 0.2 s, even in the worst case.
+
+### Coverage
+
+`src/dune` enables `bisect_ppx` instrumentation. This has no effect on a
+normal build. To measure which lines of the rules and solver the tests run:
+
+```sh
+opam install bisect_ppx
+dune test --instrument-with bisect_ppx --force
+bisect-ppx-report html
+# then open _coverage/index.html
+```
+
+## Still open
+
+- Once the level loader and rules agree on initially open gates, add a
+  handwritten level that uses them to `test/test_solver_levels.ml`.

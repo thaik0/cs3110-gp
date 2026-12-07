@@ -1,3 +1,9 @@
 (library
  (name picture)
+ (modules picture)
  (libraries escape))
+
+(library
+ (name solver_check)
+ (modules solver_check)
+ (libraries escape ounit2))

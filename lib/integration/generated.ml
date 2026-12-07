@@ -23,6 +23,9 @@ let score_id { difficulty; seed } =
 let unavailable ~difficulty:_ ~seed:_ =
   Error "The level generator is not connected yet. Use a handwritten level, e.g. levels/demo.txt."
 
+(* Connect the real generator here (see the .mli). *)
+let current = unavailable
+
 let prepare ~generate request =
   match generate ~difficulty:request.difficulty ~seed:request.seed with
   | Error message -> Error ("Generation failed: " ^ message)

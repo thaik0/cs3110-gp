@@ -1,2 +1,4 @@
 (library
- (name escape))
+ (name escape)
+ (instrumentation
+  (backend bisect_ppx)))
