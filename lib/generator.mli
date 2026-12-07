@@ -1,30 +1,22 @@
-(** Proposed generator interface for MS3. No generator is implemented in MS2.
-    Review this proposal with the loader, rules, and solver owners before use.
-*)
+(** Seeded escape-room level generation. *)
 
 type difficulty =
-  | Easy
-  | Medium
-  | Hard
-      (** Requested level complexity. Exact dimensions and lock counts are
-          pending the solver timing experiment. *)
+  | Easy  (** 7 rows and one key/door pair. *)
+  | Medium  (** 11 rows and three barriers, alternating doors and gates. *)
+  | Hard  (** 17 rows and six barriers, alternating doors and gates. *)
 
 val generate :
   seed:int ->
   difficulty:difficulty ->
   is_solvable:(Levels.Level.t -> bool) ->
   (Levels.Level.t, string) result
-(** [generate ~seed ~difficulty ~is_solvable] proposes a checked static level
-    built through [Levels.Level.make]. The callback adapts that level to the
-    rules/solver representation and reports whether a solution exists.
+(** [generate ~seed ~difficulty ~is_solvable] builds a level through
+    [Levels.Level.make] and returns it only if [is_solvable] accepts it. Gates
+    start closed. The widest level is 29 columns.
 
-    Proposed contract: successful levels have one start, one exit, an enclosing
-    wall, and pass [is_solvable]. Generation retries rejected candidates a
-    bounded number of times and returns [Error message] on exhaustion. The retry
-    limit will be chosen after timing measurements. With a deterministic
-    callback, the same seed and difficulty produce the same result, independent
-    of global random state. Exceptions from the callback propagate.
+    With a deterministic callback, the same difficulty and seed produce the same
+    result regardless of global random state. The level name follows
+    [generated-<difficulty>-<seed>] using lowercase difficulty names.
 
-    Keys and doors use matching string labels in [Levels.Level.t]. Keys are
-    reusable under the current rules. Difficulty sizes, retry limits, and the
-    shared adapter remain to be agreed before implementation. *)
+    Returns [Error] after 20 rejected or invalid candidates. Exceptions from the
+    callback propagate. *)

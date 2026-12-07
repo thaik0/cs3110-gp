@@ -22,17 +22,19 @@ Hints leave the board and move count alone, including after moving and undoing.
   Par: 20 | Saved best: none
   Hint: S (down).
 
-  $ ../bin/main.exe --generate medium 42
+  $ printf 'hq' | ../bin/main.exe --generate medium 42 generated.save | grep -E '^(Difficulty|Hint:|Goodbye!)' | sed -E 's/^Hint: [WASD] .*/Hint: move/'
   Difficulty: medium | Seed: 42
-  Generation failed: The level generator is not connected yet. Use a handwritten level, e.g. levels/demo.txt.
-  [1]
+  Difficulty: medium | Seed: 42
+  Difficulty: medium | Seed: 42
+  Hint: move
+  Goodbye!
 
-  $ printf 'g\nwrong\neasy\nwrong\n-42\n' | ../bin/main.exe
+  $ printf 'g\nwrong\neasy\nwrong\n-42\nq' | ../bin/main.exe | grep -E 'Difficulty|Seed|Goodbye'
   Play generated or handwritten? (g/f): Difficulty (easy/medium/hard): Choose easy, medium, or hard.
   Difficulty (easy/medium/hard): Seed (integer): Enter an integer seed.
   Seed (integer): Difficulty: easy | Seed: -42
-  Generation failed: The level generator is not connected yet. Use a handwritten level, e.g. levels/demo.txt.
-  [1]
+  Difficulty: easy | Seed: -42
+  Goodbye!
 
   $ ../bin/main.exe --generate easy invalid
   Seed must be an integer.
