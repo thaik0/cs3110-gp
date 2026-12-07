@@ -40,10 +40,11 @@ The planned terminal interface will use the following symbols:
 | `E`    | Exit        |
 
 Players use W, A, S, and D to move through the level. U undoes the last
-successful move, R restarts, and Q quits. A lowercase `d` represents an
-unlocked door, and `_` represents an open gate.
+successful move, R restarts, H shows the next move on a shortest solution
+from the current state, and Q quits. H does not move the player or add a move.
+A lowercase `d` represents an unlocked door, and `_` represents an open gate.
 
-To play the MS2 demo from the project root:
+To build, test, and open the level-selection menu from the project root:
 
 ```sh
 dune build
@@ -60,6 +61,54 @@ dune exec bin/main.exe -- levels/demo.txt escape-room.save
 The prototype records the best completed move count for each level. Levels
 with initially open gates are not yet supported by the rules engine; the
 loader reports this limitation before play begins.
+
+## MS3 terminal integration
+
+The menu offers generated or handwritten levels. The handwritten command above
+still works. During play, the display shows par and the previously saved best;
+completion reports the move count and updated best. Unsolvable handwritten
+levels remain playable with a warning. If scores cannot be loaded, play continues
+without saving over that file. Write failures are reported after completion.
+
+Generated selection accepts easy, medium, or hard and an integer seed, displaying
+both for replay. These commands also select them directly or prompt for them:
+
+```sh
+dune exec bin/main.exe -- --generate medium 42 [save-file]
+dune exec bin/main.exe -- --generate
+```
+
+Generation is **pending the generator owner's implementation**. These commands
+currently report that dependency rather than substituting a different generator.
+Connect the implementation at `Generated.prepare ~generate` in `bin/main.ml`
+(currently `Generated.unavailable`), and add its library to the Dune dependencies.
+`Gameplay.Generated.generator` specifies the needed interface:
+
+```ocaml
+difficulty:Gameplay.Generated.difficulty -> seed:int ->
+  (Levels.Level.t, string) result
+```
+
+The existing proposed `lib/generator.mli` also accepts an `is_solvable` callback.
+When its implementation arrives, a wrapper can map the difficulty constructors
+and supply a callback using `Gameplay.Level_adapter.of_level` and
+`Escape.Solver.par`. The CLI boundary checks the returned level again. That
+proposal remains untouched and excluded from the terminal library's modules
+until its implementation and library wiring are available.
+
+The owner must return a validated level, with gates initially closed, and use a
+local random state so the same difficulty and seed recreate the same layout.
+The adapter and solver then check compatibility and solvability. Score IDs use
+`generated-v1-<difficulty>-<seed>`, independent of the level's display name;
+bump the version if layouts for existing seeds change.
+
+`src/solver.ml`, its interface, and its tests/support files use the teammate’s
+implementation already merged into `main`. `Level_adapter` was moved unchanged
+into the shared `gameplay` library so tests and CLI use the same conversion.
+The fixed-seed integration test uses an explicitly named contract fixture to
+exercise generation/adaptation, hints, key/door/switch/gate gameplay, par, and
+score persistence. A fixed-seed playthrough against the real generator still
+needs to be added when that dependency arrives.
 
 ## MS2 Development Plan
 

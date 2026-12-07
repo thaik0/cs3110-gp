@@ -1,3 +1,3 @@
 (executable
  (name main)
- (libraries terminal escape levels))
+ (libraries terminal gameplay escape levels))
