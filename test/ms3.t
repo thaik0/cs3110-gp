@@ -1,0 +1,77 @@
+Hints leave the board and move count alone, including after moving and undoing.
+
+  $ printf 'hdhuhrhq' | ../bin/main.exe ../levels/demo.txt hints.save | grep -E 'Moves:|Hint:|Par:'
+  Moves: 0
+  Par: 20 | Saved best: none
+  Moves: 0
+  Par: 20 | Saved best: none
+  Hint: S (down).
+  Moves: 1
+  Par: 20 | Saved best: none
+  Moves: 1
+  Par: 20 | Saved best: none
+  Hint: A (left).
+  Moves: 0
+  Par: 20 | Saved best: none
+  Moves: 0
+  Par: 20 | Saved best: none
+  Hint: S (down).
+  Moves: 0
+  Par: 20 | Saved best: none
+  Moves: 0
+  Par: 20 | Saved best: none
+  Hint: S (down).
+
+  $ ../bin/main.exe --generate medium 42
+  Difficulty: medium | Seed: 42
+  Generation failed: The level generator is not connected yet. Use a handwritten level, e.g. levels/demo.txt.
+  [1]
+
+  $ printf 'g\nwrong\neasy\nwrong\n-42\n' | ../bin/main.exe
+  Play generated or handwritten? (g/f): Difficulty (easy/medium/hard): Choose easy, medium, or hard.
+  Difficulty (easy/medium/hard): Seed (integer): Enter an integer seed.
+  Seed (integer): Difficulty: easy | Seed: -42
+  Generation failed: The level generator is not connected yet. Use a handwritten level, e.g. levels/demo.txt.
+  [1]
+
+  $ ../bin/main.exe --generate easy invalid
+  Seed must be an integer.
+  [1]
+
+A corrupt save is preserved and does not prevent completing a level.
+
+  $ echo 'do not overwrite' > corrupt.save
+  $ printf 'ssssddwwssdddwwwddss' | ../bin/main.exe ../levels/demo.txt corrupt.save 2>&1 | grep -E 'Could not load|You can still|You escaped|Par:|Best:|not saved' | tail -5
+  Par: 20 | Saved best: none
+  Par: 20 | Saved best: none
+  You escaped in 20 moves!
+  Best: 20 moves
+  Best score was not saved because the save file could not be loaded.
+  $ cat corrupt.save
+  do not overwrite
+
+  $ printf 'ssssddwwssdddwwwddss' | ../bin/main.exe ../levels/demo.txt missing-directory/run.save 2>&1 | grep -E 'You escaped|Could not save' | sed 's/: missing-directory.*$/: (path unavailable)/'
+  You escaped in 20 moves!
+  Could not save best score: cannot access save file: (path unavailable)
+
+  $ printf 'q' | ../bin/main.exe ../levels/demo.txt hints.save | grep 'Saved best' | head -1
+  Par: 20 | Saved best: none
+
+  $ printf 'ssssddwwssdddwwwddss' | ../bin/main.exe ../levels/demo.txt best.save | grep -E 'You escaped|Best:'
+  You escaped in 20 moves!
+  Best: 20 moves
+  $ printf 'q' | ../bin/main.exe ../levels/demo.txt best.save | grep 'Saved best'
+  Par: 20 | Saved best: 20
+
+  $ printf 'q' | ../bin/main.exe ../levels/demo.txt corrupt.save 2>&1 | grep -E 'Could not load|You can still'
+  Could not load scores: save file is damaged (line 1): this is not an escape room save file
+  You can still play; scores will not be saved to this file.
+
+Unsolvable handwritten levels explain why no hint or par is available.
+
+  $ printf 'name: trapped\nmap:\n#####\n#@#E#\n#####\n' > trapped.txt
+  $ printf 'hq' | ../bin/main.exe trapped.txt trapped.save 2>&1 | grep -E 'unsolvable|No solution'
+  This level is unsolvable. Hints and par are unavailable.
+  Par: unavailable (unsolvable) | Saved best: none
+  Par: unavailable (unsolvable) | Saved best: none
+  No solution from this state. Undo or restart to try again.
