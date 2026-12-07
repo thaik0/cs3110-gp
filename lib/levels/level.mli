@@ -27,7 +27,10 @@ type tile =
   | Switch of string
   | Gate of string * bool
       (** [Gate (label, starts_open)]: the label of its switch, and whether
-          the gate is open when the level begins *)
+          the gate is open when the level begins. The game engine only
+          supports gates that start closed: level files cannot contain open
+          gates, and the adapter rejects them, so the generator should always
+          use [false]. *)
 
 type t
 (** A checked level. *)

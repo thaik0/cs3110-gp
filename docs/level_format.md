@@ -27,6 +27,8 @@ map:
 - Lines starting with `;` are comments. Blank lines are ignored.
 - `name: <one word>` is the level's id, used for best scores in the save file.
   If it is left out, the file name is used (`levels/demo.txt` becomes `demo`).
+  Names starting with `generated-` are not allowed, because that prefix is
+  kept for generated levels' score ids (see below).
 - `keys:`, `doors:`, `switches:`, `gates:` each give one label per tile of that
   kind, in **reading order** (top row first, left to right).
   - A key opens doors with the same label.
@@ -47,8 +49,7 @@ map:
 | `k`         | key                               |
 | `D`         | locked door                       |
 | `s`         | switch                            |
-| `G`         | gate, closed at the start         |
-| `g`         | gate, open at the start           |
+| `G`         | gate (always closed at the start) |
 
 ### Rules checked when loading
 
@@ -59,6 +60,10 @@ map:
 - Each label line has exactly as many labels as there are tiles of that kind.
 - Every door label matches some key. A key with no door is allowed as a decoy.
 - Every switch label matches some gate, and every gate label matches some switch.
+- Every gate starts closed. The game opens a gate only when its switch is on,
+  so a gate cannot start open. Writing `g` (the old open-gate symbol) gives
+  `line N: open gate 'g' in column C: gates must start closed, so write 'G'
+  and let its switch open it`.
 
 Errors give the line number, and the column for unknown symbols:
 
@@ -71,6 +76,24 @@ prints the level as the player will see it, or the first error, for example
 
 Whether a level can be **solved** is not checked here. That is the solver's job.
 
+## Score ids
+
+Best scores are saved under a level id (`lib/levels/level_id.mli`):
+
+| Level        | Id                                   | Example                  |
+| ------------ | ------------------------------------ | ------------------------ |
+| handwritten  | its name                             | `demo`                   |
+| generated    | `generated-v1-<difficulty>-<seed>`   | `generated-v1-medium-42` |
+
+- Handwritten ids are the same as in MS2, so existing save files keep working
+  with no change to the save format (still `escape-room-save 1`).
+- Generated ids depend only on difficulty and seed, so replaying a seed finds
+  its best score.
+- Handwritten names cannot start with `generated-`, so the two kinds never collide.
+- `v1` is the generator version. If the generator changes so that an old seed
+  builds a different level, change it to `v2` so old scores aren't shown for
+  the new layout.
+
 ## Interfaces (implemented)
 
 - `Levels.Level` (`lib/levels/level.mli`) is the static layout shared by the
@@ -82,6 +105,7 @@ Whether a level can be **solved** is not checked here. That is the solver's job.
   `to_string`, and an `error` type: `Cannot_read`, `Syntax {line; message}`, or
   `Invalid_level`. Use `error_to_string` to show an error to the player.
 - `Levels.Save` (`lib/levels/save.mli`) stores best move counts by level id.
+  Use `Level_id.handwritten` or `Level_id.generated` for the id.
   `load` on a missing file returns empty progress. `save` writes a temporary
   file and renames it, so a crash mid-save keeps the old file. Damaged files
   give `Corrupt {line; message}`.
@@ -93,12 +117,10 @@ escape-room-save 1
 best demo 20
 ```
 
-## Open questions for the team
+## Notes for the team
 
-- **Door semantics (Naman):** does walking into a door with the key open it
-  *and* move onto it in one move? The demo level's par is 20 if yes, 21 if
-  opening takes its own move. Is a key used up when it opens a door? The format
-  works either way.
-- **Proposed for MS3:** add `run <difficulty> <level-number> <seed>` to the save
-  file for "continue". This waits on the generator's difficulty type (Matthew).
-  Old version-1 files will still load.
+- Keys are not used up, and walking into a door with its key moves onto it,
+  so the demo level's par is 20.
+- Generated levels: build them with `Level.make`, give every gate `false`
+  (closed), and key their scores with
+  `Level_id.generated ~difficulty:"medium" ~seed`, never with the level name.

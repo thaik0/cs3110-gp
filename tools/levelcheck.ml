@@ -12,10 +12,7 @@ let describe_tile (p, t) =
   | Level.Key l -> Some (Printf.sprintf "  key %S at %s" l where)
   | Level.Door l -> Some (Printf.sprintf "  door %S at %s" l where)
   | Level.Switch l -> Some (Printf.sprintf "  switch %S at %s" l where)
-  | Level.Gate (l, o) ->
-      Some
-        (Printf.sprintf "  gate %S at %s, starts %s" l where
-           (if o then "open" else "closed"))
+  | Level.Gate (l, _) -> Some (Printf.sprintf "  gate %S at %s" l where)
   | Level.Floor | Level.Wall | Level.Exit -> None
 
 let check path =
