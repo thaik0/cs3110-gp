@@ -24,6 +24,8 @@ are AI-assisted draft contributions; teammate review and Matthew's independent
 review are pending. No solver implementation, timing results, or contributions
 by other team members are claimed here.
 
+MS3 PR #9 follow-up: at Thai’s request, ChatGPT/Codex assisted with installation instructions matching the merged CLI menu and generated selection. Codex inspected the focused diff and ran build/tests; independent human review is still required. This entry covers these follow-up edits and does not assert how the original author prepared their changes.
+
 ## Thai Koehnle (tak86): MS3 terminal integration
 
 ChatGPT/Codex assisted with the CLI difficulty/seed selection, solver hint and

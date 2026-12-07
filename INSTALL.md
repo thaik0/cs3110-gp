@@ -55,10 +55,26 @@ dune build
 dune exec bin/main.exe
 ```
 
-This opens the demo level, `levels/demo.txt`. Move with W, A, S, and D (no
-Enter needed in a normal terminal). U undoes a move, R restarts, H gives a
-hint, and Q quits. Best scores are saved to `escape-room.save` in the current
-folder.
+This opens the generated/handwritten selection menu. To launch the demo directly:
+
+```sh
+dune exec bin/main.exe -- levels/demo.txt
+```
+
+Move with W, A, S, and D (no Enter needed in a normal terminal). U undoes a
+move, R restarts, H gives a hint, and Q quits. Best scores are saved to
+`escape-room.save` in the current folder.
+
+For generated selection, enter `g` in the menu, or use:
+
+```sh
+dune exec bin/main.exe -- --generate medium 42 my-scores.save
+dune exec bin/main.exe -- --generate
+```
+
+The second command prompts for difficulty and integer seed. The game displays
+both for replay. Generation requires the generator follow-up PR; before that
+implementation is merged, these commands explain that it is unavailable.
 
 To play another level file or use another save file:
 
