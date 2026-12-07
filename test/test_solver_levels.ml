@@ -43,6 +43,30 @@ let file_tests =
                 for locks-n; test_benchmarks.ml checks that value *)
              check_file (Printf.sprintf "../benchmarks/locks-%d.txt" (i + 1)))
 
+(* Include labels and start position: equal par alone is not a replay identity. *)
+let snapshot source =
+  ( Levels.Level.name source, Levels.Level.start source,
+    Levels.Level.width source, Levels.Level.height source,
+    Levels.Level.to_rows source, Levels.Level.tiles source )
+
+let same_layout first second = snapshot first = snapshot second
+
+let replay_regression =
+  "different layouts with equal par are not the same seeded level" >:: fun _ ->
+  let parse text = get (Result.map_error Levels.Level_file.error_to_string
+      (Levels.Level_file.parse text)) in
+  let first = parse "name: replay\nmap:\n#####\n#@ E#\n#   #\n#   #\n#####\n" in
+  let second = parse "name: replay\nmap:\n#####\n#@  #\n#   #\n#E  #\n#####\n" in
+  assert_equal (Some 2) (Escape.Solver.par (adapt first));
+  assert_equal (Some 2) (Escape.Solver.par (adapt second));
+  let calls = ref 0 in
+  let nondeterministic ~difficulty:_ ~seed:_ =
+    incr calls; Ok (if !calls mod 2 = 1 then first else second) in
+  let a = get (nondeterministic ~difficulty:G.Easy ~seed:42) in
+  let b = get (nondeterministic ~difficulty:G.Easy ~seed:42) in
+  assert_bool "same-par nondeterministic generator must fail replay identity"
+    (not (same_layout a b))
+
 let generated_tests =
   "generated levels"
   >::: List.concat_map
@@ -53,16 +77,17 @@ let generated_tests =
                >:: fun _ ->
                skip_if (generate == G.unavailable)
                  "generator not connected yet";
-               let level () = adapt (get (generate ~difficulty ~seed)) in
-               let par = Solver_check.follow_hints (level ()) in
-               (* the same difficulty and seed must get the same par, or the
-                  saved best scores would compare different levels *)
+               let first = get (generate ~difficulty ~seed) in
+               let second = get (generate ~difficulty ~seed) in
+               assert_bool "same difficulty/seed must recreate the full level"
+                 (same_layout first second);
+               let par = Solver_check.follow_hints (adapt first) in
                assert_equal (Some par)
-                 (Escape.Solver.par (level ()))
+                 (Escape.Solver.par (adapt second))
                  ~printer:(function None -> "None" | Some n -> string_of_int n))
              seeds)
          [ G.Easy; G.Medium; G.Hard ]
 
 let () =
   run_test_tt_main
-    ("solver on real levels" >::: [ file_tests; generated_tests ])
+    ("solver on real levels" >::: [ file_tests; replay_regression; generated_tests ])
