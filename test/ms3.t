@@ -36,6 +36,17 @@ Hints leave the board and move count alone, including after moving and undoing.
   Difficulty: easy | Seed: -42
   Goodbye!
 
+A real generated seed completes at par and reloads its generated score ID.
+
+  $ printf 'sssdwwdddsssddsssdsdddwwwwwwd' | ../bin/main.exe --generate medium 42 seeded-best.save | grep -E 'You escaped|Best:'
+  You escaped in 29 moves!
+  Best: 29 moves
+  $ cat seeded-best.save
+  escape-room-save 1
+  best generated-v1-medium-42 29
+  $ printf 'q' | ../bin/main.exe --generate medium 42 seeded-best.save | grep 'Par:'
+  Par: 29 | Saved best: 29
+
   $ ../bin/main.exe --generate easy invalid
   Seed must be an integer.
   [1]

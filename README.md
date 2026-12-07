@@ -78,27 +78,20 @@ dune exec bin/main.exe -- --generate medium 42 [save-file]
 dune exec bin/main.exe -- --generate
 ```
 
-Generation is **pending the generator owner's implementation**. These commands
-currently report that dependency rather than substituting a different generator.
-Connect the implementation at `Generated.prepare ~generate` in `bin/main.ml`
-(`Generated.current` in `lib/integration/generated.ml`, currently
-`Generated.unavailable`; the solver tests and timing experiment use it too), and add its library to the Dune dependencies.
-`Gameplay.Generated.generator` specifies the needed interface:
+Generation is connected through `Gameplay.Generated.current` to the
+`Generator_contract.Generator` library. It builds validated `Levels.Level.t`
+values with a local random state, closed gates, and a maximum of 20 attempts.
+The shared adapter and solver accept each candidate before play. A failed
+request reports the generation error; it does not start a partial game.
 
-```ocaml
-difficulty:Gameplay.Generated.difficulty -> seed:int ->
-  (Levels.Level.t, string) result
-```
+Easy levels have 7 rows and one key/door pair; medium has 11 rows and three
+barriers; hard has 17 rows and six barriers. Barriers alternate doors and gates.
+Layouts are at most 29 columns wide. These are room sequences rather than
+arbitrary mazes. The generator does not save an unfinished run; saves contain
+completed best scores. See `lib/generator.mli` for the callback contract.
 
-The existing proposed `lib/generator.mli` also accepts an `is_solvable` callback.
-When its implementation arrives, a wrapper can map the difficulty constructors
-and supply a callback using `Gameplay.Level_adapter.of_level` and
-`Escape.Solver.par`. The CLI boundary checks the returned level again. That
-proposal remains untouched and excluded from the terminal library's modules
-until its implementation and library wiring are available.
-
-The owner must return a validated level, with gates initially closed, and use a
-local random state so the same difficulty and seed recreate the same layout.
+The generator returns a validated level, with gates initially closed, and uses
+a local random state so the same difficulty and seed recreate the same layout.
 The adapter and solver then check compatibility and solvability. Score IDs use
 `generated-v1-<difficulty>-<seed>`, independent of the level's display name;
 bump the version if layouts for existing seeds change.
@@ -108,8 +101,9 @@ implementation already merged into `main`. `Level_adapter` was moved unchanged
 into the shared `gameplay` library so tests and CLI use the same conversion.
 The fixed-seed integration test uses an explicitly named contract fixture to
 exercise generation/adaptation, hints, key/door/switch/gate gameplay, par, and
-score persistence. A fixed-seed playthrough against the real generator still
-needs to be added when that dependency arrives.
+score persistence. `test/ms3.t` also completes the real medium/42 seed in 29
+moves, verifies its generated score ID, and reloads its saved best. The solver
+tests compare full level snapshots and follow hints across all three difficulties.
 
 ## MS2 Development Plan
 
@@ -126,7 +120,7 @@ We will also benchmark solver performance using five levels with increasing numb
 ## Development Workflow
 
 Matthew's draft MS2 levels and timing handoff are in
-[`benchmarks/README.md`](benchmarks/README.md). The proposed, unimplemented
+[`benchmarks/README.md`](benchmarks/README.md). The implemented
 generator interface is [`lib/generator.mli`](lib/generator.mli). Run
 `dune test` to check the five fixtures and their witness routes. The fixtures now load with the real loader and are replayed through the
 game rules and solver. Playable terminal integration is a separate team PR.

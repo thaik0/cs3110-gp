@@ -46,3 +46,5 @@ pending; no manual review by Thai is claimed here. The fixed-seed test uses a
 contract fixture, not the unfinished real generator.
 
 MS3 PR #8 follow-up: at Thai’s request, ChatGPT/Codex assisted with complete seeded-layout snapshots and a same-par nondeterminism regression. Codex inspected the focused diff and ran build/tests; independent human review is still required. This entry covers these follow-up edits and does not assert how the original author prepared their changes.
+
+MS3 PR #10 follow-up: at Thai’s request, ChatGPT/Codex added the real medium/42 CLI completion/save/reload regression, updated the generator usage and limitations, and integrated the full-layout replay checks from #8. Codex reviewed the focused diff and ran build/tests. The original PR discloses AI assistance but does not identify the tool or independent author review; that information still needs the author's confirmation. Independent human review of these follow-up changes is pending.
