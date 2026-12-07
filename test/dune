@@ -34,3 +34,8 @@
  (modules test_benchmarks)
  (libraries levels escape)
  (deps (glob_files ../benchmarks/*.txt) (glob_files ../benchmarks/*.moves)))
+
+(test
+ (name test_generator)
+ (modules test_generator)
+ (libraries gameplay generator_contract levels escape ounit2))

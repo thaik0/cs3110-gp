@@ -20,9 +20,8 @@ val unavailable : generator
 (** Placeholder until the teammate's generator is available. *)
 
 val current : generator
-(** The generator the game uses. Connect the real generator here: the CLI,
-    the solver tests, and the generated-level timing experiment all use it.
-    It is [unavailable] until then. *)
+(** The seeded generator used by the CLI, solver tests and timing experiment.
+    Candidate levels must pass the shared adapter and solver checks. *)
 
 val prepare :
   generate:generator -> request ->

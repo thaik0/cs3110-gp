@@ -2,3 +2,8 @@
  (name terminal)
  (modules terminal)
  (libraries unix))
+
+(library
+ (name generator_contract)
+ (modules generator)
+ (libraries levels))

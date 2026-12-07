@@ -1,3 +1,3 @@
 (library
  (name gameplay)
- (libraries escape levels))
+ (libraries escape levels generator_contract))
