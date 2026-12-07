@@ -206,6 +206,42 @@ let brute_tests =
            done );
        ]
 
+(* [wander rng s k] takes up to [k] random legal moves from [s], so hints are
+   checked from states a real player could reach, not only from states on a
+   shortest path. *)
+let rec wander rng s k =
+  match next_states s with
+  | [] -> s
+  | _ when k = 0 -> s
+  | moves ->
+      let _, s' = List.nth moves (Random.State.int rng (List.length moves)) in
+      wander rng s' (k - 1)
+
+let hint_check_tests =
+  "every hint moves one step closer"
+  >::: [
+         ( "from random reachable states of 300 random levels" >:: fun _ ->
+           (* a different seed from the brute-force test, so these are new
+              levels; [check_hint] judges each hint with [Rules.move] and an
+              independent call to [solve] *)
+           let rng = Random.State.make [| 2026 |] in
+           for _ = 1 to 300 do
+             let start = init (Picture.level (random_level rng)) in
+             for k = 0 to 6 do
+               Solver_check.check_hint (wander rng start k)
+             done
+           done );
+         ( "following hints escapes each pictured level in exactly par"
+         >:: fun _ ->
+           List.iter
+             (fun lines ->
+               ignore (Solver_check.follow_hints (Picture.level lines)))
+             [ [ "@..E" ]; [ "a@AE" ]; [ "EX@x" ]; [ "a@AbBE" ]; demo ] );
+       ]
+
 let () =
   run_test_tt_main
-    ("solver" >::: [ par_tests; hint_tests; explored_tests; brute_tests ])
+    ("solver"
+    >::: [
+           par_tests; hint_tests; explored_tests; brute_tests; hint_check_tests;
+         ])

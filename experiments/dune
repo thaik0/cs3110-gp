@@ -1,4 +1,12 @@
 ; The MS2 solver timing experiment: dune exec experiments/timing.exe
 (executable
  (name timing)
+ (modules timing)
  (libraries escape picture))
+
+; The MS3 timing experiment on generated levels:
+; dune exec experiments/generated_timing.exe
+(executable
+ (name generated_timing)
+ (modules generated_timing)
+ (libraries escape gameplay))

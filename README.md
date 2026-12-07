@@ -81,7 +81,8 @@ dune exec bin/main.exe -- --generate
 Generation is **pending the generator owner's implementation**. These commands
 currently report that dependency rather than substituting a different generator.
 Connect the implementation at `Generated.prepare ~generate` in `bin/main.ml`
-(currently `Generated.unavailable`), and add its library to the Dune dependencies.
+(`Generated.current` in `lib/integration/generated.ml`, currently
+`Generated.unavailable`; the solver tests and timing experiment use it too), and add its library to the Dune dependencies.
 `Gameplay.Generated.generator` specifies the needed interface:
 
 ```ocaml

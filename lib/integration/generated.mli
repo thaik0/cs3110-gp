@@ -19,6 +19,11 @@ val score_id : request -> string
 val unavailable : generator
 (** Placeholder until the teammate's generator is available. *)
 
+val current : generator
+(** The generator the game uses. Connect the real generator here: the CLI,
+    the solver tests, and the generated-level timing experiment all use it.
+    It is [unavailable] until then. *)
+
 val prepare :
   generate:generator -> request ->
   (Level_adapter.t * string * int, string) result

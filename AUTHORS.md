@@ -10,6 +10,15 @@ code, assets, and other sources, including relevant licenses.
   Every expected value in the solver tests was worked out by hand, and the
   solver is also checked against an independent brute-force search; see
   `docs/solver.md`.
+- Gamunu Withana (gw362), MS3: the hint check (`test/support/solver_check.ml`),
+  hint tests from random reachable states (`test/test_solver.ml`), solver
+  checks on handwritten, benchmark, and generated levels
+  (`test/test_solver_levels.ml`), the generated-level timing experiment
+  (`experiments/generated_timing.ml`), and coverage setup (`src/dune`).
+  Written with assistance from Claude (Anthropic). Expected values come
+  from hand-worked pars (`docs/level_format.md`) and Matthew's witness paths,
+  not from the solver itself. The tests were confirmed to fail on two
+  deliberately wrong hint functions; see `docs/solver.md`.
 
 ## Matthew Wang (mw2326): MS2 preparation
 

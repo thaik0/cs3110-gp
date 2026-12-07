@@ -14,7 +14,15 @@
 (test
  (name test_solver)
  (modules test_solver)
- (libraries escape picture ounit2))
+ (libraries escape picture solver_check ounit2))
+
+(test
+ (name test_solver_levels)
+ (modules test_solver_levels)
+ (libraries gameplay escape levels solver_check ounit2)
+ (deps
+  ../levels/demo.txt
+  (glob_files ../benchmarks/*.txt)))
 
 (test
  (name test_integration)

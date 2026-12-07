@@ -103,7 +103,7 @@ let generated difficulty seed save_path =
       (Generated.difficulty_name difficulty) seed
   in
   print_endline description;
-  match Generated.prepare ~generate:Generated.unavailable request with
+  match Generated.prepare ~generate:Generated.current request with
   | Error message -> fail message
   | Ok (adapter, id, par) -> (adapter, id, description, Some par, save_path)
 
