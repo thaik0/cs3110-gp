@@ -44,3 +44,5 @@ handoff, replaying the handwritten CLI, and running `dune build`, `dune test`,
 and `git diff --check`. Thai's independent review and teammate approval are
 pending; no manual review by Thai is claimed here. The fixed-seed test uses a
 contract fixture, not the unfinished real generator.
+
+MS3 PR #8 follow-up: at Thai’s request, ChatGPT/Codex assisted with complete seeded-layout snapshots and a same-par nondeterminism regression. Codex inspected the focused diff and ran build/tests; independent human review is still required. This entry covers these follow-up edits and does not assert how the original author prepared their changes.
