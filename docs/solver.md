@@ -140,10 +140,9 @@ per move, and reaches zero after par moves.
   - Generated levels: easy, medium, and hard, with seeds 1, 2, 3, 42, and
     3110. Each must have a par, escape by following hints, and get the same
     par when the same difficulty and seed is generated again (otherwise saved
-    best scores would compare different levels). These 15 tests are reported
-    as skipped, not passed, until the generator is connected at
-    `Generated.current` (`lib/integration/generated.ml`). The game uses the
-    same binding, so connecting the generator for the game turns these on.
+    best scores would compare different levels). They use
+    `Generated.current` (`lib/integration/generated.ml`), the same generator
+    as the game, and all 15 pass on the submitted version.
 
 **Do the tests catch bugs?** Two deliberate bugs, one at a time:
 
@@ -152,10 +151,9 @@ per move, and reaches zero after par moves.
 | hint is the *last* move of the shortest path instead of the first | 4 of 26 solver tests, and all 6 real levels |
 | hint is any legal move from a solvable state (legal but not shortest) | 3 of 26 solver tests, and all 6 real levels |
 
-Before connecting the real generator, the generated-level tests and the
-timing experiment were run with a throwaway stand-in generator (not
-committed). All 15 generated-level tests passed, and the timing table printed
-for each difficulty.
+Before the real generator was merged, the generated-level tests and the
+timing experiment were also tried with a throwaway stand-in generator (not
+committed), to check the harness itself.
 
 ### Timing on generated levels
 
@@ -165,8 +163,19 @@ difficulty it reports how many levels were solved, par (mean and max), states
 discovered (mean and max), and solve time (mean and max, with the slowest
 seed). Any seed that fails to generate, is rejected by the adapter, or is
 unsolvable is listed with the reason. It uses `Generated.current`, the same
-generator as the game. The results on the submitted generator are in the MS3
-report.
+generator as the game.
+
+Results on the submitted generator, 50 seeds per difficulty:
+
+| Difficulty | Solved | Par (mean / max) | States (mean / max) | Time (mean / max) |
+| --- | --- | --- | --- | --- |
+| easy | 50 / 50 | 9.7 / 16 | 36 / 45 | 0.02 / 0.03 ms |
+| medium | 50 / 50 | 34.1 / 47 | 207 / 295 | 0.19 / 0.32 ms |
+| hard | 50 / 50 | 91.9 / 139 | 1,071 / 1,625 | 1.5 / 2.6 ms |
+
+(CPU time on one machine, averaged over repeated runs.) Every generated level
+was solvable, and the slowest hard level solved in under 3 ms, far below the
+one-second budget from MS2. Generated levels stay well inside the MS2 limits.
 
 The MS2 limits still apply: at most 6 keys plus switches and about 30 x 30
 squares keep each solve near 0.2 s, even in the worst case.
