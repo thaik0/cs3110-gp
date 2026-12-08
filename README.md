@@ -58,9 +58,49 @@ To load another handwritten level, optionally specifying a score file:
 dune exec bin/main.exe -- levels/demo.txt escape-room.save
 ```
 
-The prototype records the best completed move count for each level. Levels
-with initially open gates are not yet supported by the rules engine; the
-loader reports this limitation before play begins.
+The game records the best completed move count for each level. Every gate
+starts closed. This is a design decision shared by the level format, the
+generator, and the rules: a gate opens only when its switch is turned on, so
+level files cannot contain open gates (the loader explains why if you write
+one).
+
+## Game rules
+
+These rules live in `src/rules.mli` and are shared by the game and the
+solver, so the solver plans with exactly the rules the player plays by.
+
+- **Walls and edges** block movement.
+- **Keys** are picked up by walking onto them. A key opens every door with
+  the same label and is never used up.
+- **Doors** block the player unless they hold the matching key. With the key,
+  walking into the door moves onto it in one move.
+- **Switches** flip every gate with the same label each time the player steps
+  onto one. Stepping on it again closes those gates.
+- **Gates** start closed and are open only while their switch is on.
+- **Winning** happens on reaching the exit. After that, no more moves count.
+- **Blocked moves** do not change the game or add to the move count, and the
+  game says why the move was blocked.
+- **Undo** goes back one successful move and restores the position, keys,
+  switches, and move count together. **Restart** returns to the level's start
+  with an empty undo history.
+
+Because keys are never used up and switches flip both ways, a player can never
+get stuck. Every position reachable in a level can still be won.
+
+### Checking the rules on generated levels
+
+`test/test_rules_generated.ml` runs as part of `dune test`. On 45 generated
+levels it replays the solver's path through the engine, plays random games
+with undo and restart while checking every rule after each step, checks that
+no reachable state is a soft lock, and checks that undo and restart reset keys
+and switches. A larger run covers 500 generated levels:
+
+```sh
+dune exec experiments/rules_fuzz.exe            # full run, a few minutes
+dune exec experiments/rules_fuzz.exe -- quick   # small run, a few seconds
+```
+
+It exits with status 1 if any check fails or any soft lock is found.
 
 ## MS3 terminal integration
 
