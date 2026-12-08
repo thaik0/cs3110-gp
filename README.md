@@ -84,8 +84,8 @@ solver, so the solver plans with exactly the rules the player plays by.
   switches, and move count together. **Restart** returns to the level's start
   with an empty undo history.
 
-Because keys are never used up and switches flip both ways, a player can never
-get stuck. Every position reachable in a level can still be won.
+In the generated levels we tested, every reachable state still had a path to
+the exit.
 
 ### Checking the rules on generated levels
 
