@@ -39,3 +39,8 @@
  (name test_generator)
  (modules test_generator)
  (libraries gameplay generator_contract levels escape ounit2))
+
+(test
+ (name test_rules_generated)
+ (modules test_rules_generated)
+ (libraries gameplay escape levels ounit2))
