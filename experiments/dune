@@ -10,3 +10,10 @@
  (name generated_timing)
  (modules generated_timing)
  (libraries escape gameplay))
+
+; MS3 rules stress run on generated levels (Naman):
+; dune exec experiments/rules_fuzz.exe
+(executable
+ (name rules_fuzz)
+ (modules rules_fuzz)
+ (libraries escape gameplay))
