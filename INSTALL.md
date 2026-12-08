@@ -16,6 +16,7 @@ opam init
 ## 2. Create a switch with OCaml 5.3.0
 
 ```sh
+opam update
 opam switch create escape-room ocaml-base-compiler.5.3.0
 eval $(opam env --switch=escape-room)
 ```
@@ -73,8 +74,7 @@ dune exec bin/main.exe -- --generate
 ```
 
 The second command prompts for difficulty and integer seed. The game displays
-both for replay. Generation requires the generator follow-up PR; before that
-implementation is merged, these commands explain that it is unavailable.
+both for replay.
 
 To play another level file or use another save file:
 
@@ -115,3 +115,15 @@ Then open `_coverage/index.html` in a browser.
   `opam install` line in step 3 with the switch active.
 - **Keys need Enter**: single-key input needs a real terminal. Some editor
   consoles don't support it, and then you type a letter and press Enter.
+
+## Installation check
+
+Tested by Gamunu Withana on December 7, 2026, following these steps exactly
+from a fresh clone of commit `bfaaa04` and a fresh OPAM switch
+(`escape-room`).
+
+- OS: Ubuntu 26.04.1 LTS on WSL 2 (Windows)
+- OCaml 5.3.0, opam 2.5.0, dune 3.24.2
+- OPAM was already installed, so step 1 was skipped.
+- Result: `dune build` succeeded, `dune test` passed, and generated level
+  `medium 42` was played to the exit.
