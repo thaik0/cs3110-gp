@@ -58,9 +58,11 @@ To load another handwritten level, optionally specifying a score file:
 dune exec bin/main.exe -- levels/demo.txt escape-room.save
 ```
 
-The prototype records the best completed move count for each level. Levels
-with initially open gates are not yet supported by the rules engine; the
-loader reports this limitation before play begins.
+The game records the best completed move count for each level. Every gate
+starts closed. This is a design decision shared by the level format, the
+generator, and the rules: a gate opens only when its switch is turned on, so
+level files cannot contain open gates (the loader explains why if you write
+one).
 
 ## MS3 terminal integration
 
