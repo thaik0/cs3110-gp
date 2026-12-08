@@ -152,33 +152,48 @@ let no_soft_locks (difficulty, seed) =
       (Rules.next_states s)
   done
 
-(* 4. Walk the solver path until the first switch or key changes, then check
-   that undo and restart both put it back. *)
+(* 4. Walk the whole solver path. Every time a move picks up a key or flips a
+   switch, check that undoing that move and restarting both put it back,
+   then keep walking forward from the real game. Medium and hard levels have
+   gates, so they must reach at least one switch. *)
 let undo_resets_items (difficulty, seed) =
   let msg = tag difficulty seed in
   let lvl, _ = generated difficulty seed in
   let path = Option.get (Solver.solve (Rules.init lvl)) in
-  let items s = (Rules.keys_held s, Rules.key s) in
+  let key_checks = ref 0 and switch_checks = ref 0 in
+  let check_undo_and_restart before g' =
+    let undone = Engine.current (Option.get (Engine.undo g')) in
+    assert_bool (msg ^ ": undo did not restore keys and switches")
+      (same_situation before undone);
+    assert_bool (msg ^ ": restart kept items")
+      (same_situation (Engine.current (Engine.restart g')) (Rules.init lvl))
+  in
   let rec walk g = function
     | [] -> ()
-    | d :: rest -> (
+    | d :: rest ->
         let before = Engine.current g in
         let g', _ = Engine.step g d in
         let after = Engine.current g' in
-        if Rules.keys_held before <> Rules.keys_held after
-           || (match Rules.tile_at lvl (Rules.player after) with
-               | Rules.Switch _ -> true
-               | _ -> false)
-        then begin
-          let undone = Engine.current (Option.get (Engine.undo g')) in
-          assert_equal (items before) (items undone)
-            ~msg:(msg ^ ": undo did not reset keys or switches");
-          assert_bool (msg ^ ": restart kept items")
-            (same_situation (Engine.current (Engine.restart g')) (Rules.init lvl))
-        end
-        else walk g' rest)
+        if Rules.keys_held before <> Rules.keys_held after then begin
+          incr key_checks;
+          check_undo_and_restart before g'
+        end;
+        (match Rules.tile_at lvl (Rules.player after) with
+        | Rules.Switch n ->
+            incr switch_checks;
+            assert_bool (msg ^ ": stepping on a switch did not flip its gates")
+              (Rules.gate_open before n <> Rules.gate_open after n);
+            check_undo_and_restart before g';
+            let undone = Engine.current (Option.get (Engine.undo g')) in
+            assert_equal ~msg:(msg ^ ": undo did not restore the gate")
+              (Rules.gate_open before n) (Rules.gate_open undone n)
+        | _ -> ());
+        walk g' rest
   in
-  walk (Engine.start lvl) path
+  walk (Engine.start lvl) path;
+  assert_bool (msg ^ ": no key pickup was checked") (!key_checks > 0);
+  if difficulty <> G.Easy then
+    assert_bool (msg ^ ": no switch was checked") (!switch_checks > 0)
 
 (* 5. A key and a switch can share a label in a level file. The adapter maps
    them to the same number, so the rules must keep keys and switches

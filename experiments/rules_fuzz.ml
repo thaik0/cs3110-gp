@@ -114,13 +114,28 @@ let run difficulty seeds walks steps =
         let total, stuck = soft_locks lvl in
         total_states := !total_states + total;
         stuck_states := !stuck_states + stuck;
-        if stuck > 0 then incr locked_levels
+        if stuck > 0 then begin
+          incr locked_levels;
+          fail "%s: %d reachable states are soft locks" tag stuck
+        end
   done;
   Printf.printf "%-6s %d/%d generated, %d levels with soft locks, %d of %d reachable states stuck\n%!"
     name !gen_ok seeds !locked_levels !stuck_states !total_states
 
+(* Exits with status 1 if any check failed or any soft lock was found, so
+   scripts and CI can tell a bad run from a good one. Pass "quick" for a
+   smaller run: dune exec experiments/rules_fuzz.exe -- quick *)
 let () =
-  run G.Easy 200 20 200;
-  run G.Medium 200 10 300;
-  run G.Hard 100 5 400;
-  Printf.printf "%d failures\n" !fails
+  let quick = Array.length Sys.argv > 1 && Sys.argv.(1) = "quick" in
+  if quick then begin
+    run G.Easy 20 5 200;
+    run G.Medium 10 3 300;
+    run G.Hard 3 2 400
+  end
+  else begin
+    run G.Easy 200 20 200;
+    run G.Medium 200 10 300;
+    run G.Hard 100 5 400
+  end;
+  Printf.printf "%d failures\n" !fails;
+  if !fails > 0 then exit 1
